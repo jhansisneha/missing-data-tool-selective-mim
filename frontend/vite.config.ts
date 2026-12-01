@@ -4,10 +4,9 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
     plugins: [react(), tailwindcss()],
-    /* TESTING PURPOSES ONLY - CHANGE TO PRODUCTION SERVER LATER */
     server: {
         proxy: {
-            "/api": "http://localhost:8000",
+            "/api": process.env.API_PROXY_TARGET || "http://localhost:8000",
         },
     },
     resolve: {

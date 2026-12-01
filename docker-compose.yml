@@ -10,6 +10,7 @@ services:
       - /app/node_modules
     environment:
       - NODE_ENV=development
+      - API_PROXY_TARGET=http://backend:8000
     depends_on:
       - backend
     networks:

@@ -9,8 +9,8 @@ A web application for exploring patterns of missing data in datasets. Built with
 ### 1. Clone the Repository
 
 ```bash
-git clone <repo-url>
-cd missing-data-tool
+git clone https://github.com/jhansisneha/missing-data-tool-selective-mim.git
+cd missing-data-tool-selective-mim
 ```
 
 ---

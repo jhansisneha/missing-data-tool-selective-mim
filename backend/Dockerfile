@@ -6,7 +6,7 @@ WORKDIR /app
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
-    gcc \
+    gcc libmagic1 \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements file
