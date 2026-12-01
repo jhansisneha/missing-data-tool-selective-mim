@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
-import Plotly from "plotly.js";
+import Plotly from "plotly.js-dist-min";
+import type { Data, Layout } from "plotly.js";
 
 // Interfaces for distribution data
 interface CategoricalDistribution {
@@ -74,7 +75,7 @@ const ChartDisplay: React.FC<ChartDisplayProps> = ({
         const afterLabels = Object.keys(afterData);
         const afterValues = Object.values(afterData);
 
-        const data = [
+        const data: Data[] = [
             {
                 values: beforeValues,
                 labels: beforeLabels,
@@ -131,7 +132,7 @@ const ChartDisplay: React.FC<ChartDisplayProps> = ({
             },
         ];
 
-        const layout = {
+        const layout: Partial<Layout> = {
             title: {
                 text: `${featureName} Distribution Comparison<br><sub>p-value: ${pValue.toFixed(
                     4
@@ -185,7 +186,7 @@ const ChartDisplay: React.FC<ChartDisplayProps> = ({
             .slice(0, -1)
             .map((bin, i) => (bin + afterData.bins[i + 1]) / 2);
 
-        const data = [
+        const data: Data[] = [
             {
                 x: beforeBinCenters,
                 y: beforeData.counts,
@@ -212,7 +213,7 @@ const ChartDisplay: React.FC<ChartDisplayProps> = ({
             },
         ];
 
-        const layout = {
+        const layout: Partial<Layout> = {
             title: {
                 text: `${featureName} Distribution Comparison<br><sub>p-value: ${pValue.toFixed(
                     4
@@ -220,11 +221,10 @@ const ChartDisplay: React.FC<ChartDisplayProps> = ({
                 font: { size: 16 },
             },
             xaxis: {
-                title: featureName,
-                overlaying: false,
+                title: { text: featureName },
             },
             yaxis: {
-                title: "Frequency",
+                title: { text: "Frequency" },
             },
             barmode: "group",
             height: 400,

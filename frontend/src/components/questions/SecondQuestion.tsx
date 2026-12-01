@@ -447,7 +447,7 @@ const SecondQuestion: React.FC<SecondQuestionProps> = ({
                                 checked={missingDataOptions.blanks}
                                 onChange={() => handleCheckbox("blanks")}
                             />
-                            <span>Blanks {detectedMissing.blanks ? "(Auto-Detected)" : ""}</span>
+                            <span>Blanks {detectedMissing?.blanks ? "(Auto-Detected)" : ""}</span>
                         </label>
                         <label className="flex items-center gap-2 cursor-pointer">
                             <input
@@ -455,7 +455,7 @@ const SecondQuestion: React.FC<SecondQuestionProps> = ({
                                 checked={missingDataOptions.na}
                                 onChange={() => handleCheckbox("na")}
                             />
-                            <span>N/A {detectedMissing.na ? "(Auto-Detected)" : ""}</span>
+                            <span>N/A {detectedMissing?.na ? "(Auto-Detected)" : ""}</span>
                         </label>
                         <label className="flex items-center gap-2 cursor-pointer">
                             <input

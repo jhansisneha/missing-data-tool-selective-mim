@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import FirstQuestion from "../components/questions/FirstQuestion";
@@ -6,7 +6,6 @@ import SecondQuestion from "../components/questions/SecondQuestion";
 import ThirdQuestion from "../components/questions/ThirdQuestion";
 import { Modal } from "../components/common/modal";
 import styles from "../components/common/Button.module.css";
-import * as XLSX from "xlsx";
 
 const MAX_SIZE_MB = 100;
 const ACCEPTED_FORMATS = [".csv", ".xls", ".xlsx"];
@@ -39,22 +38,12 @@ function ErrorModal({
     );
 }
 
-function truncateFileName(name: string, maxLength = 28) {
-    if (name.length <= maxLength) return name;
-    const extIndex = name.lastIndexOf(".");
-    const ext = extIndex !== -1 ? name.slice(extIndex) : "";
-    const base = name.slice(0, maxLength - ext.length - 3);
-    return `${base}...${ext}`;
-}
-
 export default function LandingPage() {
     const [uploading, setUploading] = useState(false);
-    const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [errorModal, setErrorModal] = useState<{
         open: boolean;
         message: string;
     }>({ open: false, message: "" });
-    const [uploadSuccess, setUploadSuccess] = useState(false);
     const [step, setStep] = useState(0);
     const [featureNames, setFeatureNames] = useState<null | boolean>(null);
     const [missingDataOptions, setMissingDataOptions] = useState({
@@ -99,7 +88,6 @@ export default function LandingPage() {
             });
             return;
         }
-        setSelectedFile(file);
         setUploading(true);
         const formData = new FormData();
         formData.append("file", file);
@@ -116,7 +104,6 @@ export default function LandingPage() {
                 setStep(1);
             } else {
                 setErrorModal({ open: true, message: response.data.message });
-                setSelectedFile(null);
             }
         } catch (error: any) {
             let message = "An unknown error occurred.";
@@ -128,7 +115,6 @@ export default function LandingPage() {
                 message = error.response.data.message;
             }
             setErrorModal({ open: true, message });
-            setSelectedFile(null);
         } finally {
             setUploading(false);
         }
