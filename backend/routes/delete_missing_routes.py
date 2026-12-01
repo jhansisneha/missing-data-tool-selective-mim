@@ -8,7 +8,7 @@ from routes.features_routes import (
     get_uploaded_dataframe, 
     initialize_feature_cache, 
     get_all_features_from_cache, 
-    FEATURE_CACHE
+    session_feature_cache
 )
 
 router = APIRouter()
@@ -180,7 +180,7 @@ def generate_pie_chart_data(before_series: pd.Series, after_series: pd.Series) -
 
 
 def analyze_missing_data_impact(df: pd.DataFrame) -> Dict[str, Any]:
-    """Main analysis function leveraging existing FEATURE_CACHE."""
+    """Main analysis function leveraging existing session_feature_cache.get()."""
     try:
         # Validate input dataframe
         if df is None:
@@ -197,7 +197,7 @@ def analyze_missing_data_impact(df: pd.DataFrame) -> Dict[str, Any]:
         
         # Initialize cache if not already done
         try:
-            if not FEATURE_CACHE:
+            if not session_feature_cache.get():
                 initialize_feature_cache(df)
         except Exception as e:
             return {

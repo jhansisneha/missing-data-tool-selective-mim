@@ -9,7 +9,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from models.feature import (
     Feature, 
-    FEATURE_CACHE, 
+    session_feature_cache, 
     get_feature_from_cache, 
     get_all_features_from_cache,
     initialize_feature_cache,
@@ -36,7 +36,7 @@ def get_features_table(request: Request, page: int = 0, limit: int = 10):
     
     try:
         # Initialize cache if empty
-        if not FEATURE_CACHE:
+        if not session_feature_cache.get():
             initialize_feature_cache(df)
         
         # Get all features from cache and filter for those with missing data
@@ -76,7 +76,7 @@ def get_complete_features_table(request: Request, page: int = 0, limit: int = 10
     
     try:
         # Initialize cache if empty
-        if not FEATURE_CACHE:
+        if not session_feature_cache.get():
             initialize_feature_cache(df)
         
         # Get all features from cache and filter for those with no missing data
@@ -124,7 +124,7 @@ def get_feature_details(
         return error
     
     # Initialize cache if empty
-    if not FEATURE_CACHE:
+    if not session_feature_cache.get():
         initialize_feature_cache(df)
     
     # Get feature from cache
@@ -204,7 +204,7 @@ def patch_feature_data_type(request: Request, payload: dict = Body(...)):
         return error
     
     # Initialize cache if empty
-    if not FEATURE_CACHE:
+    if not session_feature_cache.get():
         initialize_feature_cache(df)
     
     # Get feature from cache
@@ -230,7 +230,7 @@ def patch_feature_data_type(request: Request, payload: dict = Body(...)):
 @router.delete("/api/features-cache")
 def clear_feature_cache():
     """Clear the feature cache."""
-    FEATURE_CACHE.clear()
+    session_feature_cache.get().clear()
     return {"success": True, "message": "Feature cache cleared."}
 
 @router.get("/api/features-cache/status")
@@ -238,9 +238,9 @@ def get_cache_status():
     """Get the status of the feature cache."""
     return {
         "success": True,
-        "cache_size": len(FEATURE_CACHE),
-        "cached_features": list(FEATURE_CACHE.keys()),
-        "cache_initialized": len(FEATURE_CACHE) > 0
+        "cache_size": len(session_feature_cache.get()),
+        "cached_features": list(session_feature_cache.get().keys()),
+        "cache_initialized": len(session_feature_cache.get()) > 0
     }
 
 @router.post("/api/features-table/reset-data-type/{feature_name}")
@@ -251,7 +251,7 @@ def reset_feature_data_type(request: Request, feature_name: str):
         return error
     
     # Initialize cache if empty
-    if not FEATURE_CACHE:
+    if not session_feature_cache.get():
         initialize_feature_cache(df)
     
     # Get feature from cache

@@ -5,7 +5,7 @@ import pandas as pd
 import io
 import math
 from pyampute.exploration.mcar_statistical_tests import MCARTest
-from models.feature import FEATURE_CACHE, calculate_all_recommendations, group_recommendations_by_type, initialize_feature_cache
+from models.feature import session_feature_cache, calculate_all_recommendations, group_recommendations_by_type, initialize_feature_cache
 
 router = APIRouter()
 
@@ -296,12 +296,12 @@ def get_missing_data_recommendations(request: Request):
         
         # Initialize cache if empty with error handling
         try:
-            if not FEATURE_CACHE:
+            if not session_feature_cache.get():
                 logger.info("Initializing feature cache")
                 initialize_feature_cache(df)
                 
             # Verify cache was populated
-            if not FEATURE_CACHE:
+            if not session_feature_cache.get():
                 logger.error("Feature cache initialization failed - cache is empty")
                 return JSONResponse(
                     status_code=500,

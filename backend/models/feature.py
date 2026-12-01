@@ -8,7 +8,11 @@ from scipy.stats import f_oneway
 from datetime import datetime
 
 # In-memory storage for features
+from contextvars import ContextVar
+
+# The local application keeps its original cache. Hosted sessions bind their own.
 FEATURE_CACHE = {}
+session_feature_cache = ContextVar("session_feature_cache", default=FEATURE_CACHE)
 
 class Feature:
     
@@ -102,7 +106,7 @@ class Feature:
         if self._data_type != value:
             self._data_type = value
             # Clear correlations for ALL features since data type change affects all correlation calculations
-            for feature in FEATURE_CACHE.values():
+            for feature in session_feature_cache.get().values():
                 feature.clear_correlations()
             # Clear informative missingness since it might be affected by data type
             self._informative_calculated = False
@@ -254,12 +258,12 @@ class Feature:
 
 def get_feature_from_cache(feature_name: str) -> Optional[Feature]:
     """Get a feature from the cache."""
-    return FEATURE_CACHE.get(feature_name)
+    return session_feature_cache.get().get(feature_name)
 
 
 def get_all_features_from_cache() -> List[Feature]:
     """Get all features from the cache, sorted by percentage missing."""
-    features = list(FEATURE_CACHE.values())
+    features = list(session_feature_cache.get().values())
     features.sort(key=lambda x: x.percentage_missing, reverse=True)
     return features
 
@@ -269,11 +273,10 @@ def initialize_feature_cache(df: pd.DataFrame):
     import logging
     
     logger = logging.getLogger(__name__)
-    global FEATURE_CACHE
     
     try:
         logger.info("Initializing feature cache")
-        FEATURE_CACHE.clear()
+        session_feature_cache.get().clear()
         
         if df is None or df.empty:
             logger.error("Cannot initialize feature cache: dataframe is None or empty")
@@ -326,7 +329,7 @@ def initialize_feature_cache(df: pd.DataFrame):
                         original_dtype=original_dtype
                     )
                     
-                    FEATURE_CACHE[column] = feature
+                    session_feature_cache.get()[column] = feature
                     features_added += 1
                     logger.debug(f"Added feature to cache: {column} ({data_type}, {percentage_missing}% missing)")
                     
@@ -350,7 +353,7 @@ def initialize_feature_cache(df: pd.DataFrame):
         
     except Exception as e:
         logger.error(f"Critical error initializing feature cache: {str(e)}")
-        FEATURE_CACHE.clear()  # Ensure cache is clean on failure
+        session_feature_cache.get().clear()  # Ensure cache is clean on failure
         raise
 
 
@@ -418,8 +421,8 @@ def calculate_feature_correlations_with_thresholds(
             if df[feature_name].isnull().all() or df[col].isnull().all():
                 continue
                 
-            feature_type = FEATURE_CACHE.get(feature_name, type('obj', (object,), {'data_type': 'C'})).data_type
-            col_type = FEATURE_CACHE.get(col, type('obj', (object,), {'data_type': 'C'})).data_type
+            feature_type = session_feature_cache.get().get(feature_name, type('obj', (object,), {'data_type': 'C'})).data_type
+            col_type = session_feature_cache.get().get(col, type('obj', (object,), {'data_type': 'C'})).data_type
             if feature_type == 'N' and col_type == 'N':
 
                 # Both features are numerical - use Pearson correlation
@@ -472,7 +475,7 @@ def calculate_feature_correlations_with_thresholds(
         
 
         # Add this to the calculate_feature_correlations_with_thresholds function
-        print(f"Feature {feature_name}: dtype={df[feature_name].dtype}, cached_type={FEATURE_CACHE.get(feature_name, {}).data_type}")
+        print(f"Feature {feature_name}: dtype={df[feature_name].dtype}, cached_type={session_feature_cache.get().get(feature_name, {}).data_type}")
 
         # Sort by absolute correlation value (descending)
         correlations.sort(key=lambda x: abs(x["correlation_value"]), reverse=True)
@@ -633,14 +636,14 @@ def calculate_all_recommendations(dataset_mechanism: str = None) -> Dict[str, Di
     logger = logging.getLogger(__name__)
     recommendations = {}
     
-    if not FEATURE_CACHE:
+    if not session_feature_cache.get():
         logger.error("Feature cache is empty - cannot calculate recommendations")
         return {}
     
     successful_calculations = 0
     failed_calculations = 0
     
-    for feature_name, feature in FEATURE_CACHE.items():
+    for feature_name, feature in session_feature_cache.get().items():
         try:
             if feature.needs_recommendation_recalculation():
                 logger.debug(f"Calculating recommendation for feature: {feature_name}")
@@ -710,7 +713,7 @@ def group_recommendations_by_type(recommendations: Dict[str, Dict]) -> List[Dict
     def get_rule_priority(rec_data):
         # Get the rule number from the first feature with this recommendation
         first_feature_name = rec_data["features"][0]
-        feature = FEATURE_CACHE.get(first_feature_name)
+        feature = session_feature_cache.get().get(first_feature_name)
         if feature and feature.recommendation:
             return feature.recommendation.get("rule_applied", 999)
         return 999

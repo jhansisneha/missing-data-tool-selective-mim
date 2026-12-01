@@ -7,7 +7,7 @@ import pandas as pd
 import numpy as np
 import io
 import json
-from models.feature import FEATURE_CACHE
+from models.feature import session_feature_cache
 
 
 
@@ -24,6 +24,12 @@ async def validate_upload(request: Request, file: UploadFile = File(...)):
     MAX_SIZE = 100 * 1024 * 1024  # 100 MB
     ACCEPTED_EXTENSIONS = {".csv", ".xls", ".xlsx"}
 
+    if getattr(request.app.state, "portfolio", False):
+        MAX_SIZE = 256 * 1024
+        ACCEPTED_EXTENSIONS = {".csv"}
+        if not (file.filename or "").lower().endswith(".csv"):
+            return JSONResponse(status_code=400, content={"success": False, "message": "Use a CSV under 256 KB for the public demo."})
+
     # Check extension
     filename = file.filename or ""
     ext = os.path.splitext(filename)[1].lower()
@@ -32,12 +38,12 @@ async def validate_upload(request: Request, file: UploadFile = File(...)):
         return JSONResponse(status_code=400, content={"success": False, "message": "Sorry, your file format is not recognized. The supported file formats are csv, xls, and xlsx."})
 
     # Read file content
-    contents = await file.read()
+    contents = await file.read(MAX_SIZE + 1)
     
     # Check size
     size = len(contents)
     if size > MAX_SIZE:
-        return JSONResponse(status_code=400, content={"success": False, "message": "Sorry, your file is too large. The maximum file size is 100MB."})
+        return JSONResponse(status_code=400, content={"success": False, "message": f"The maximum file size is {MAX_SIZE // 1024} KB."})
 
     # Use pandas to check for actual data
     try:
@@ -77,7 +83,7 @@ async def validate_upload(request: Request, file: UploadFile = File(...)):
     request.app.state.feature_names = has_feature_names
 
     # Clear all caches for new dataset
-    FEATURE_CACHE.clear()
+    session_feature_cache.get().clear()
 
 
     # Convert numpy values for JSON
@@ -140,7 +146,7 @@ async def update_feature_names(request: Request, featureNames: str = Form(...)):
     clear_missing_mechanism_cache(request)
 
     # Clear feature cache
-    FEATURE_CACHE.clear()
+    session_feature_cache.get().clear()
 
     title_row = df.columns.tolist()
     data_rows = df.head(10).values.tolist()
@@ -214,7 +220,7 @@ async def submit_feature_names(request: Request, featureNames: str = Form(...)):
     clear_missing_mechanism_cache(request)
 
     # Clear feature cache
-    FEATURE_CACHE.clear()
+    session_feature_cache.get().clear()
     
     return {"success": True, "message": "Feature names configuration saved successfully."}
 
